@@ -1,0 +1,18 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "N16Akbar"
+            }
+        ],
+        "Category": "System Information",
+        "Description": "Controls the 80% charging limit on supported Acer laptops. Requires acer-wmi-battery, an experimental Linux kernel driver for Acer battery controls.",
+        "Icon": "battery",
+        "Id": "io.github.n16akbar.acerbatteryhealth",
+        "Name": "Battery Charge Limit",
+        "Version": "1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-NotificationAreaCategory": "Hardware",
+    "KPackageStructure": "Plasma/Applet"
+}
