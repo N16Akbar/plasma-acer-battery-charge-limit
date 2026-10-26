@@ -10,7 +10,11 @@
         "Icon": "battery",
         "Id": "io.github.n16akbar.acerbatteryhealth",
         "Name": "Battery Charge Limit",
-        "Version": "1.0"
+        "Version": "1.0",
+        "License": "MIT",
+        "Copyright": "Copyright 2026 N16Akbar",
+        "Website": "https://github.com/N16Akbar/plasma-acer-battery-charge-limit",
+        "BugReportUrl": "https://github.com/N16Akbar/plasma-acer-battery-charge-limit/issues"
     },
     "X-Plasma-API-Minimum-Version": "6.0",
     "X-Plasma-NotificationAreaCategory": "Hardware",
