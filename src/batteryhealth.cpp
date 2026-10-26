@@ -25,6 +25,16 @@ bool BatteryHealth::enabled() const
     return m_enabled;
 }
 
+bool BatteryHealth::busy() const
+{
+    return m_busy;
+}
+
+QString BatteryHealth::errorMessage() const
+{
+    return m_errorMessage;
+}
+
 void BatteryHealth::refresh()
 {
     QFile file(healthModePath);
@@ -52,9 +62,16 @@ void BatteryHealth::refresh()
     Q_EMIT stateChanged();
 }
 
-
 void BatteryHealth::setEnabled(bool enabled)
 {
+    if (m_busy || !m_available) {
+        return;
+    }
+
+    m_busy = true;
+    m_errorMessage.clear();
+    Q_EMIT stateChanged();
+
     QVariantMap arguments;
     arguments.insert("value", enabled ? 1 : 0);
 
@@ -70,9 +87,22 @@ void BatteryHealth::setEnabled(bool enabled)
 
     KAuth::ExecuteJob *job = action.execute();
 
-    connect(job, &KJob::result, this, [this]() {
-        refresh();
-    });
+    connect(
+        job,
+        &KJob::result,
+        this,
+        [this](KJob *completedJob) {
+            m_busy = false;
+
+            if (completedJob->error()) {
+                m_errorMessage = completedJob->errorString();
+            } else {
+                m_errorMessage.clear();
+            }
+
+            refresh();
+        }
+    );
 
     job->start();
 }
