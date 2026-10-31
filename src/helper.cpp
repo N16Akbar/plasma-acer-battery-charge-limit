@@ -6,7 +6,19 @@
 static constexpr auto healthModePath =
     "/sys/bus/wmi/drivers/acer-wmi-battery/health_mode";
 
-KAuth::ActionReply BatteryHealthHelper::set(
+static constexpr auto calibrationModePath =
+    "/sys/bus/wmi/drivers/acer-wmi-battery/calibration_mode";
+
+static bool modeEnabled(const char *path)
+{
+    QFile file(path);
+
+    return
+        file.open(QIODevice::ReadOnly) &&
+        file.readAll().trimmed() == "1";
+}
+
+KAuth::ActionReply BatteryHealthHelper::sethealth(
     const QVariantMap &arguments)
 {
     bool valid = false;
@@ -14,14 +26,17 @@ KAuth::ActionReply BatteryHealthHelper::set(
 
     if (!valid || (value != 0 && value != 1)) {
         auto reply = KAuth::ActionReply::HelperErrorReply();
-        reply.setErrorDescription("The requested charge-limit value is invalid.");
+        reply.setErrorDescription(
+            "The requested battery charge limit value is invalid."
+        );
         return reply;
     }
 
-    if (!QFile::exists(healthModePath)) {
+    if (modeEnabled(calibrationModePath)) {
         auto reply = KAuth::ActionReply::HelperErrorReply();
         reply.setErrorDescription(
-            "The acer-wmi-battery driver is not available.");
+            "The battery charge limit cannot be changed during calibration."
+        );
         return reply;
     }
 
@@ -30,7 +45,8 @@ KAuth::ActionReply BatteryHealthHelper::set(
     if (!file.open(QIODevice::WriteOnly)) {
         auto reply = KAuth::ActionReply::HelperErrorReply();
         reply.setErrorDescription(
-            "The battery charge limit could not be changed.");
+            "The battery charge limit could not be changed."
+        );
         return reply;
     }
 
@@ -39,7 +55,8 @@ KAuth::ActionReply BatteryHealthHelper::set(
     if (file.write(data) != data.size()) {
         auto reply = KAuth::ActionReply::HelperErrorReply();
         reply.setErrorDescription(
-            "The battery charge limit could not be changed.");
+            "The battery charge limit could not be changed."
+        );
         return reply;
     }
 

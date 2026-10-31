@@ -1,0 +1,50 @@
+import QtQuick
+import QtQuick.Layouts
+
+import org.kde.kirigami as Kirigami
+import org.kde.plasma.components as PlasmaComponents
+
+PlasmaComponents.ItemDelegate {
+    id: root
+
+    required property QtObject backend
+
+    hoverEnabled: false
+    text: "Battery Calibration"
+    topPadding: Kirigami.Units.largeSpacing
+    bottomPadding: Kirigami.Units.largeSpacing
+    leftPadding: Kirigami.Units.largeSpacing
+    rightPadding: Kirigami.Units.largeSpacing
+    Accessible.description: statusLabel.text
+
+    contentItem: ColumnLayout {
+        spacing: Kirigami.Units.smallSpacing
+
+        PlasmaComponents.Label {
+            Layout.fillWidth: true
+            text: root.text
+            textFormat: Text.PlainText
+            elide: Text.ElideRight
+        }
+
+        PlasmaComponents.Label {
+            id: statusLabel
+
+            Layout.fillWidth: true
+            text: {
+                if (!root.backend.calibrationAvailable) {
+                    return "Unavailable"
+                }
+
+                if (root.backend.calibrationEnabled) {
+                    return "Active and managed from the terminal"
+                }
+
+                return "Manage from a terminal"
+            }
+            color: Kirigami.Theme.disabledTextColor
+            textFormat: Text.PlainText
+            elide: Text.ElideRight
+        }
+    }
+}

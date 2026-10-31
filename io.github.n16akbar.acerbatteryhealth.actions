@@ -1,4 +1,4 @@
-[io.github.n16akbar.acerbatteryhealth.set]
-Name=Change the battery charge limit
-Description=Administrator permission is required to turn the 80% battery charge limit on or off
+[io.github.n16akbar.acerbatteryhealth.sethealth]
+Name=Change battery charge limit
+Description=Authentication is required to change the battery charge limit
 Policy=auth_admin

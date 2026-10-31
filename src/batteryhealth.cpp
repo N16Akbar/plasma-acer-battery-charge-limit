@@ -9,20 +9,46 @@
 static constexpr auto healthModePath =
     "/sys/bus/wmi/drivers/acer-wmi-battery/health_mode";
 
+static constexpr auto calibrationModePath =
+    "/sys/bus/wmi/drivers/acer-wmi-battery/calibration_mode";
+
+static constexpr auto temperaturePath =
+    "/sys/bus/wmi/drivers/acer-wmi-battery/temperature";
+
 BatteryHealth::BatteryHealth(QObject *parent)
     : QObject(parent)
 {
     refresh();
 }
 
-bool BatteryHealth::available() const
+bool BatteryHealth::healthAvailable() const
 {
-    return m_available;
+    return m_healthAvailable;
 }
 
-bool BatteryHealth::enabled() const
+bool BatteryHealth::healthEnabled() const
 {
-    return m_enabled;
+    return m_healthEnabled;
+}
+
+bool BatteryHealth::calibrationAvailable() const
+{
+    return m_calibrationAvailable;
+}
+
+bool BatteryHealth::calibrationEnabled() const
+{
+    return m_calibrationEnabled;
+}
+
+bool BatteryHealth::temperatureAvailable() const
+{
+    return m_temperatureAvailable;
+}
+
+double BatteryHealth::temperatureCelsius() const
+{
+    return m_temperatureCelsius;
 }
 
 bool BatteryHealth::busy() const
@@ -37,34 +63,51 @@ QString BatteryHealth::errorMessage() const
 
 void BatteryHealth::refresh()
 {
-    QFile file(healthModePath);
+    QFile healthFile(healthModePath);
+    QFile calibrationFile(calibrationModePath);
+    QFile temperatureFile(temperaturePath);
 
-    if (!file.open(QIODevice::ReadOnly)) {
-        m_available = false;
-        m_enabled = false;
-        Q_EMIT stateChanged();
-        return;
+    m_healthAvailable = false;
+    m_healthEnabled = false;
+    m_calibrationAvailable = false;
+    m_calibrationEnabled = false;
+    m_temperatureAvailable = false;
+    m_temperatureCelsius = 0.0;
+
+    if (healthFile.open(QIODevice::ReadOnly)) {
+        const QByteArray value = healthFile.readAll().trimmed();
+
+        if (value == "0" || value == "1") {
+            m_healthAvailable = true;
+            m_healthEnabled = value == "1";
+        }
     }
 
-    const QByteArray value = file.readAll().trimmed();
+    if (calibrationFile.open(QIODevice::ReadOnly)) {
+        const QByteArray value = calibrationFile.readAll().trimmed();
 
-    if (value == "0") {
-        m_available = true;
-        m_enabled = false;
-    } else if (value == "1") {
-        m_available = true;
-        m_enabled = true;
-    } else {
-        m_available = false;
-        m_enabled = false;
+        if (value == "0" || value == "1") {
+            m_calibrationAvailable = true;
+            m_calibrationEnabled = value == "1";
+        }
+    }
+
+    if (temperatureFile.open(QIODevice::ReadOnly)) {
+        bool valid = false;
+        const double value = temperatureFile.readAll().trimmed().toDouble(&valid);
+
+        if (valid) {
+            m_temperatureAvailable = true;
+            m_temperatureCelsius = value / 1000.0;
+        }
     }
 
     Q_EMIT stateChanged();
 }
 
-void BatteryHealth::setEnabled(bool enabled)
+void BatteryHealth::setHealthEnabled(bool enabled)
 {
-    if (m_busy || !m_available) {
+    if (m_busy || !m_healthAvailable || m_calibrationEnabled) {
         return;
     }
 
@@ -76,13 +119,11 @@ void BatteryHealth::setEnabled(bool enabled)
     arguments.insert("value", enabled ? 1 : 0);
 
     KAuth::Action action(
-        "io.github.n16akbar.acerbatteryhealth.set"
+        "io.github.n16akbar.acerbatteryhealth.sethealth"
     );
-
     action.setHelperId(
         "io.github.n16akbar.acerbatteryhealth"
     );
-
     action.setArguments(arguments);
 
     KAuth::ExecuteJob *job = action.execute();
@@ -93,13 +134,9 @@ void BatteryHealth::setEnabled(bool enabled)
         this,
         [this](KJob *completedJob) {
             m_busy = false;
-
-            if (completedJob->error()) {
-                m_errorMessage = completedJob->errorString();
-            } else {
-                m_errorMessage.clear();
-            }
-
+            m_errorMessage = completedJob->error()
+                ? completedJob->errorString()
+                : QString();
             refresh();
         }
     );

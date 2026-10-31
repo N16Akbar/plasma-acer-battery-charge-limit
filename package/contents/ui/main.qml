@@ -13,121 +13,117 @@ import io.github.n16akbar.acerbatteryhealth
 PlasmoidItem {
     id: root
 
+    readonly property alias controller: backend
+
+    Plasmoid.icon: "battery"
+
     BatteryHealth {
         id: backend
     }
 
-    Plasmoid.icon: "battery"
-
-    toolTipMainText: "Battery Charge Limit"
+    toolTipMainText: "Acer Battery Controls"
 
     toolTipSubText: {
         if (backend.busy) {
-            return "Changing the charge limit"
-        }
-
-        if (!backend.available) {
-            return "The acer-wmi-battery driver is unavailable"
+            return "Changing battery settings"
         }
 
         if (backend.errorMessage.length > 0) {
             return backend.errorMessage
         }
 
-        return backend.enabled
-            ? "Charging stops at about 80%"
+        if (!backend.healthAvailable && !backend.calibrationAvailable && !backend.temperatureAvailable) {
+            return "Acer battery controls unavailable"
+        }
+
+        if (backend.calibrationEnabled) {
+            return "Battery calibration active"
+        }
+
+        return backend.healthEnabled
+            ? "Charging is limited to 80%"
             : "Charging can continue to 100%"
     }
 
-    onExpandedChanged: {
-        if (expanded) {
+    onExpandedChanged: function () {
+        if (root.expanded) {
             backend.refresh()
         }
+    }
+
+    function runHealthChange(enabled) {
+        root.expanded = false
+        Qt.callLater(function () {
+            backend.setHealthEnabled(enabled)
+        })
     }
 
     fullRepresentation: PlasmaExtras.Representation {
         collapseMarginsHint: true
 
         implicitWidth: Kirigami.Units.gridUnit * 24
-        implicitHeight: Kirigami.Units.gridUnit * 24
+        implicitHeight: contentLayout.implicitHeight
 
-        header: PlasmaExtras.PlasmoidHeading {
-            leftPadding: mirrored
-                ? 0
-                : Kirigami.Units.smallSpacing
-            rightPadding: mirrored
-                ? Kirigami.Units.smallSpacing
-                : 0
+        ColumnLayout {
+            id: contentLayout
 
-            contentItem: RowLayout {
-                spacing: Kirigami.Units.smallSpacing
+            anchors.left: parent.left
+            anchors.right: parent.right
+            spacing: 0
 
-                PlasmaComponents.Switch {
-                    text: "Stop charging at 80%"
-                    icon.name: "battery"
-                    checked: backend.enabled
-                    enabled: backend.available && !backend.busy
-                    focus: root.expanded
-
-                    onToggled: {
-                        const requestedValue = checked
-                        root.expanded = false
-                        Qt.callLater(() => backend.setEnabled(requestedValue))
-                    }
-                }
-
-                Item {
-                    Layout.fillWidth: true
-                }
-            }
-        }
-
-        PlasmaExtras.PlaceholderMessage {
-            anchors.centerIn: parent
-
-            width: Math.min(
-                parent.width - Kirigami.Units.gridUnit * 2,
-                Kirigami.Units.gridUnit * 16
-            )
-
-            iconName: backend.errorMessage.length > 0
-                ? "dialog-error"
-                : "battery"
-
-            text: {
-                if (backend.busy) {
-                    return "Changing charge limit"
-                }
-
-                if (backend.errorMessage.length > 0) {
-                    return "Charge limit was not changed"
-                }
-
-                if (!backend.available) {
-                    return "Driver unavailable"
-                }
-
-                return backend.enabled
-                    ? "Charge limit on"
-                    : "Charge limit off"
+            Kirigami.InlineMessage {
+                Layout.fillWidth: true
+                Layout.margins: Kirigami.Units.smallSpacing
+                visible: backend.errorMessage.length > 0
+                type: Kirigami.MessageType.Error
+                text: backend.errorMessage
             }
 
-            explanation: {
-                if (backend.busy) {
-                    return "Complete the administrator authentication request"
-                }
+            ChargeLimitItem {
+                Layout.fillWidth: true
+                backend: root.controller
 
-                if (backend.errorMessage.length > 0) {
-                    return backend.errorMessage
+                onChangeRequested: function (enabled) {
+                    root.runHealthChange(enabled)
                 }
+            }
 
-                if (!backend.available) {
-                    return "The acer-wmi-battery driver is not loaded or does not support this laptop."
-                }
+            Kirigami.Separator {
+                Layout.fillWidth: true
+            }
 
-                return backend.enabled
-                    ? "Charging stops at about 80% to help reduce battery wear."
-                    : "Charging can continue to 100%."
+            TemperatureItem {
+                Layout.fillWidth: true
+                backend: root.controller
+            }
+
+            Kirigami.Separator {
+                Layout.fillWidth: true
+            }
+
+            CalibrationItem {
+                Layout.fillWidth: true
+                backend: root.controller
+            }
+
+            Kirigami.InlineMessage {
+                Layout.fillWidth: true
+                Layout.margins: Kirigami.Units.smallSpacing
+                visible: backend.calibrationAvailable
+                type: backend.calibrationEnabled
+                    ? Kirigami.MessageType.Warning
+                    : Kirigami.MessageType.Information
+                text: backend.calibrationEnabled
+                    ? "Battery calibration is active. Keep AC power connected and leave the laptop unused. After the discharge and recharge cycle finishes, disable calibration manually with:\n\necho 0 | sudo tee /sys/bus/wmi/drivers/acer-wmi-battery/calibration_mode"
+                    : "Battery calibration uses an experimental driver feature and is managed from a terminal. Before starting, connect AC power. Calibration disables the 80% charge limit, charges the battery to 100%, discharges it, and recharges it once. The process can take a long time. Leave the laptop unused for accurate capacity estimates. Start calibration with:\n\necho 1 | sudo tee /sys/bus/wmi/drivers/acer-wmi-battery/calibration_mode"
+            }
+
+            PlasmaComponents.BusyIndicator {
+                Layout.alignment: Qt.AlignHCenter
+                Layout.topMargin: Kirigami.Units.smallSpacing
+                Layout.bottomMargin: Kirigami.Units.smallSpacing
+                visible: backend.busy
+                running: visible
             }
         }
     }
