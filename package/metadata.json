@@ -6,7 +6,7 @@
             }
         ],
         "Category": "System Information",
-        "Description": "Controls Acer battery charge limiting and displays battery temperature and calibration status.",
+        "Description": "Limits battery charging to 80%, displays battery temperature, and shows battery calibration status.",
         "Icon": "battery",
         "Id": "io.github.n16akbar.acerbatteryhealth",
         "Name": "Acer Battery Controls",

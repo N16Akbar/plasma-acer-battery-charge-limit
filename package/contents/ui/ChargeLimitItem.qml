@@ -39,15 +39,15 @@ PlasmaComponents.ItemDelegate {
                 Layout.fillWidth: true
                 text: {
                     if (!root.backend.healthAvailable) {
-                        return "Unavailable"
+                        return "Battery charge limit unavailable"
                     }
 
                     if (root.backend.calibrationEnabled) {
-                        return "Disabled during calibration"
+                        return "Charge limit unavailable during calibration"
                     }
 
                     return root.backend.healthEnabled
-                        ? "Charging is limited to 80%"
+                        ? "Charging stops at 80%"
                         : "Charging can continue to 100%"
                 }
                 color: Kirigami.Theme.disabledTextColor
@@ -59,7 +59,8 @@ PlasmaComponents.ItemDelegate {
         PlasmaComponents.Switch {
             checked: root.backend.healthEnabled
             enabled: root.backend.healthAvailable && !root.backend.busy && !root.backend.calibrationEnabled
-            Accessible.name: "Limit charging to 80%"
+            Accessible.name: "Limit battery charging to 80%"
+            Accessible.description: "Reduce battery cell stress and delay degradation"
 
             onClicked: {
                 root.changeRequested(checked)

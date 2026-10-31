@@ -33,14 +33,14 @@ PlasmaComponents.ItemDelegate {
             Layout.fillWidth: true
             text: {
                 if (!root.backend.calibrationAvailable) {
-                    return "Unavailable"
+                    return "Driver status unavailable"
                 }
 
                 if (root.backend.calibrationEnabled) {
-                    return "Active and managed from the terminal"
+                    return "Calibration is active and managed from a terminal"
                 }
 
-                return "Manage from a terminal"
+                return "Manage calibration from a terminal"
             }
             color: Kirigami.Theme.disabledTextColor
             textFormat: Text.PlainText

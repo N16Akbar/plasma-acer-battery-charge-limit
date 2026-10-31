@@ -32,7 +32,7 @@ PlasmaComponents.ItemDelegate {
 
             text: root.backend.temperatureAvailable
                 ? root.backend.temperatureCelsius.toFixed(1) + " °C"
-                : "Unavailable"
+                : "Temperature unavailable"
             color: Kirigami.Theme.disabledTextColor
             textFormat: Text.PlainText
         }

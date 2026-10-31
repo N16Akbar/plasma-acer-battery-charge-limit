@@ -25,7 +25,7 @@ PlasmoidItem {
 
     toolTipSubText: {
         if (backend.busy) {
-            return "Changing battery settings"
+            return "Applying battery charge limit"
         }
 
         if (backend.errorMessage.length > 0) {
@@ -33,11 +33,11 @@ PlasmoidItem {
         }
 
         if (!backend.healthAvailable && !backend.calibrationAvailable && !backend.temperatureAvailable) {
-            return "Acer battery controls unavailable"
+            return "Acer battery driver data is unavailable"
         }
 
         if (backend.calibrationEnabled) {
-            return "Battery calibration active"
+            return "Battery calibration is active"
         }
 
         return backend.healthEnabled
