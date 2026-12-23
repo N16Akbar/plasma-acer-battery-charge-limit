@@ -1,4 +1,0 @@
-[io.github.n16akbar.acerbatteryhealth.sethealth]
-Name=Change Battery Charge Limit
-Description=Authentication is required to limit battery charging to 80% or allow charging to continue to 100%
-Policy=auth_admin

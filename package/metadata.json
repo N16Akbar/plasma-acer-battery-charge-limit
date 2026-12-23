@@ -1,22 +1,20 @@
 {
-    "KPlugin": {
-        "Authors": [
-            {
-                "Name": "N16Akbar"
-            }
-        ],
-        "Category": "System Information",
-        "Description": "Limits battery charging to 80%, displays battery temperature, and shows battery calibration status.",
-        "Icon": "battery",
-        "Id": "io.github.n16akbar.acerbatteryhealth",
-        "Name": "Acer Battery Controls",
-        "Version": "2.0",
-        "License": "MIT",
-        "Copyright": "Copyright 2026 N16Akbar",
-        "Website": "https://github.com/N16Akbar/plasma-acer-battery-charge-limit",
-        "BugReportUrl": "https://github.com/N16Akbar/plasma-acer-battery-charge-limit/issues"
-    },
-    "X-Plasma-API-Minimum-Version": "6.0",
-    "X-Plasma-NotificationAreaCategory": "Hardware",
-    "KPackageStructure": "Plasma/Applet"
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "N16Akbar"
+      }
+    ],
+    "Category": "System Information",
+    "Description": "Controls battery charging, runs calibration, and shows temperature on supported Acer laptops.",
+    "Icon": "battery-full-symbolic",
+    "Id": "com.github.n16akbar.acerbatterycontrols",
+    "Name": "Acer Battery Controls",
+    "Version": "1.0.0",
+    "License": "MIT",
+    "Website": "https://github.com/N16Akbar/acer-battery-controls"
+  },
+  "X-Plasma-API-Minimum-Version": "6.0",
+  "X-Plasma-NotificationAreaCategory": "Hardware",
+  "KPackageStructure": "Plasma/Applet"
 }

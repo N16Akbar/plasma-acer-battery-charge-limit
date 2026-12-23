@@ -4,47 +4,136 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PlasmaComponents
 
-PlasmaComponents.ItemDelegate {
+import com.github.n16akbar.acerbatterycontrols
+
+ColumnLayout {
     id: root
 
-    required property QtObject backend
+    required property BatteryControls backend
+    property bool confirmationVisible: false
 
-    hoverEnabled: false
-    text: "Battery Calibration"
-    topPadding: Kirigami.Units.largeSpacing
-    bottomPadding: Kirigami.Units.largeSpacing
-    leftPadding: Kirigami.Units.largeSpacing
-    rightPadding: Kirigami.Units.largeSpacing
-    Accessible.description: statusLabel.text
+    PlasmaComponents.ItemDelegate {
+        id: calibrationDelegate
 
-    contentItem: ColumnLayout {
-        spacing: Kirigami.Units.smallSpacing
+        Layout.fillWidth: true
 
-        PlasmaComponents.Label {
-            Layout.fillWidth: true
-            text: root.text
-            textFormat: Text.PlainText
-            elide: Text.ElideRight
+        enabled: {
+            if (root.backend.calibrationEnabled) {
+                return root.backend.canStopCalibration;
+            }
+
+            return root.backend.canStartCalibration;
+        }
+        hoverEnabled: true
+        topPadding: Kirigami.Units.largeSpacing
+        bottomPadding: Kirigami.Units.largeSpacing
+        leftPadding: Kirigami.Units.largeSpacing
+        rightPadding: Kirigami.Units.largeSpacing
+        text: "Calibration"
+
+        onClicked: {
+            if (!root.backend.calibrationEnabled) {
+                root.confirmationVisible = !root.confirmationVisible;
+            }
         }
 
-        PlasmaComponents.Label {
-            id: statusLabel
+        contentItem: RowLayout {
+            spacing: Kirigami.Units.largeSpacing
 
-            Layout.fillWidth: true
-            text: {
-                if (!root.backend.calibrationAvailable) {
-                    return "Driver status unavailable"
+            ColumnLayout {
+                Layout.fillWidth: true
+
+                PlasmaComponents.Label {
+                    Layout.fillWidth: true
+                    text: calibrationDelegate.text
+                    textFormat: Text.PlainText
+                    elide: Text.ElideRight
                 }
 
-                if (root.backend.calibrationEnabled) {
-                    return "Calibration is active and managed from a terminal"
-                }
+                PlasmaComponents.Label {
+                    id: statusLabel
 
-                return "Manage calibration from a terminal"
+                    Layout.fillWidth: true
+                    color: Kirigami.Theme.disabledTextColor
+                    textFormat: Text.PlainText
+                    wrapMode: Text.WordWrap
+
+                    text: {
+                        if (!root.backend.calibrationAvailable) {
+                            return "Battery calibration unavailable.";
+                        }
+
+                        if (root.backend.calibrationEnabled) {
+                            return "Click Stop after the full cycle finishes.";
+                        }
+
+                        if (!root.backend.linePowerOnline) {
+                            return "Connect the power adapter to start.";
+                        }
+
+                        return "This feature is experimental.";
+                    }
+                }
             }
-            color: Kirigami.Theme.disabledTextColor
+
+            Kirigami.Icon {
+                Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
+                Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
+
+                visible: !root.backend.calibrationEnabled
+                source: {
+                    if (root.confirmationVisible) {
+                        return "arrow-up";
+                    }
+
+                    return "arrow-down";
+                }
+            }
+
+            PlasmaComponents.Button {
+                visible: root.backend.calibrationEnabled
+                text: "Stop"
+
+                onClicked: {
+                    root.confirmationVisible = false;
+                    root.backend.setCalibrationEnabled(false);
+                }
+            }
+        }
+    }
+
+    ColumnLayout {
+        Layout.fillWidth: true
+        Layout.leftMargin: Kirigami.Units.largeSpacing
+        Layout.rightMargin: Kirigami.Units.largeSpacing
+        Layout.topMargin: Kirigami.Units.smallSpacing
+        Layout.bottomMargin: Kirigami.Units.largeSpacing
+
+        visible: root.confirmationVisible && !root.backend.calibrationEnabled
+
+        PlasmaComponents.Label {
+            Layout.fillWidth: true
+            text: "Turns off the 80% limit, charges to 100%, then discharges and recharges once. Takes a long time."
             textFormat: Text.PlainText
-            elide: Text.ElideRight
+            wrapMode: Text.WordWrap
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+
+            Item {
+                Layout.fillWidth: true
+            }
+
+            PlasmaComponents.Button {
+                text: "Start"
+                enabled: root.backend.canStartCalibration
+
+                onClicked: {
+                    root.confirmationVisible = false;
+                    root.backend.setCalibrationEnabled(true);
+                }
+            }
         }
     }
 }

@@ -4,36 +4,57 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PlasmaComponents
 
+import com.github.n16akbar.acerbatterycontrols
+
 PlasmaComponents.ItemDelegate {
     id: root
 
-    required property QtObject backend
+    required property BatteryControls backend
 
     hoverEnabled: false
-    text: "Battery Temperature"
+    focusPolicy: Qt.NoFocus
     topPadding: Kirigami.Units.largeSpacing
     bottomPadding: Kirigami.Units.largeSpacing
     leftPadding: Kirigami.Units.largeSpacing
     rightPadding: Kirigami.Units.largeSpacing
-    Accessible.description: valueLabel.text
+
+    text: "Temperature"
+
+    readonly property string heatIcon: "temperature-normal"
 
     contentItem: RowLayout {
-        spacing: Kirigami.Units.gridUnit
+        spacing: Kirigami.Units.largeSpacing
 
-        PlasmaComponents.Label {
+        Kirigami.Icon {
+            source: root.heatIcon
+            Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
+            Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
+        }
+
+        ColumnLayout {
             Layout.fillWidth: true
-            text: root.text
-            textFormat: Text.PlainText
-            elide: Text.ElideRight
+            spacing: Kirigami.Units.smallSpacing
+
+            PlasmaComponents.Label {
+                Layout.fillWidth: true
+                text: root.text
+                textFormat: Text.PlainText
+                elide: Text.ElideRight
+            }
         }
 
         PlasmaComponents.Label {
             id: valueLabel
 
-            text: root.backend.temperatureAvailable
-                ? root.backend.temperatureCelsius.toFixed(1) + " °C"
-                : "Temperature unavailable"
-            color: Kirigami.Theme.disabledTextColor
+            text: {
+                if (root.backend.temperatureAvailable) {
+                    return root.backend.temperatureCelsius.toFixed(1) + " °C";
+                }
+
+                return "Unavailable";
+            }
+            // color: Kirigami.Theme.neutralTextColor
+            font.pointSize: Kirigami.Theme.defaultFont.pointSize
             textFormat: Text.PlainText
         }
     }

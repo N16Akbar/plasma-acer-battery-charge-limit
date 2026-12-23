@@ -8,16 +8,16 @@ import org.kde.plasma.components as PlasmaComponents
 import org.kde.plasma.extras as PlasmaExtras
 import org.kde.plasma.plasmoid
 
-import io.github.n16akbar.acerbatteryhealth
+import com.github.n16akbar.acerbatterycontrols
 
 PlasmoidItem {
     id: root
 
     readonly property alias controller: backend
 
-    Plasmoid.icon: "battery"
+    Plasmoid.icon: "battery-full-symbolic"
 
-    BatteryHealth {
+    BatteryControls {
         id: backend
     }
 
@@ -25,105 +25,141 @@ PlasmoidItem {
 
     toolTipSubText: {
         if (backend.busy) {
-            return "Applying battery charge limit"
+            return "Applying battery setting...";
         }
 
         if (backend.errorMessage.length > 0) {
-            return backend.errorMessage
+            return backend.errorMessage;
+        }
+
+        if (backend.chargeOnceActive) {
+            if (backend.capacityAvailable) {
+                return "One-time charge (" + backend.capacityPercent + "%)";
+            }
+
+            return "One-time charge";
         }
 
         if (!backend.healthAvailable && !backend.calibrationAvailable && !backend.temperatureAvailable) {
-            return "Acer battery driver data is unavailable"
+            return "Battery controls are unavailable";
         }
 
         if (backend.calibrationEnabled) {
-            return "Battery calibration is active"
+            return "Calibrating...";
         }
 
-        return backend.healthEnabled
-            ? "Charging is limited to 80%"
-            : "Charging can continue to 100%"
+        if (backend.healthEnabled) {
+            return "Charging limited to 80%";
+        }
+
+        return "Charging allowed to 100%";
     }
 
-    onExpandedChanged: function () {
+    switchWidth: Kirigami.Units.gridUnit
+    switchHeight: Kirigami.Units.gridUnit
+
+    onExpandedChanged: {
         if (root.expanded) {
-            backend.refresh()
+            backend.refresh();
         }
-    }
-
-    function runHealthChange(enabled) {
-        root.expanded = false
-        Qt.callLater(function () {
-            backend.setHealthEnabled(enabled)
-        })
     }
 
     fullRepresentation: PlasmaExtras.Representation {
         collapseMarginsHint: true
+        header: PlasmaExtras.PlasmoidHeading {
+            contentItem: RowLayout {
+                spacing: Kirigami.Units.smallSpacing
 
-        implicitWidth: Kirigami.Units.gridUnit * 24
-        implicitHeight: contentLayout.implicitHeight
+                PlasmaComponents.Switch {
+                    id: chargeLimitSwitch
 
-        ColumnLayout {
-            id: contentLayout
+                    text: "Limit charging to 80%"
+                    icon.name: "battery-080-symbolic"
+                    enabled: backend.canChangeChargeLimit
+                    focus: root.expanded
 
-            anchors.left: parent.left
-            anchors.right: parent.right
-            spacing: 0
-
-            Kirigami.InlineMessage {
-                Layout.fillWidth: true
-                Layout.margins: Kirigami.Units.smallSpacing
-                visible: backend.errorMessage.length > 0
-                type: Kirigami.MessageType.Error
-                text: backend.errorMessage
-            }
-
-            ChargeLimitItem {
-                Layout.fillWidth: true
-                backend: root.controller
-
-                onChangeRequested: function (enabled) {
-                    root.runHealthChange(enabled)
+                    onClicked: {
+                        backend.setHealthEnabled(checked);
+                    }
                 }
             }
 
-            Kirigami.Separator {
-                Layout.fillWidth: true
-            }
+            Binding {
+                target: chargeLimitSwitch
+                property: "checked"
+                value: {
+                    if (backend.busy) {
+                        return chargeLimitSwitch.checked;
+                    }
 
-            TemperatureItem {
-                Layout.fillWidth: true
-                backend: root.controller
+                    return backend.healthEnabled;
+                }
             }
+        }
 
-            Kirigami.Separator {
-                Layout.fillWidth: true
-            }
+        Layout.minimumWidth: Kirigami.Units.gridUnit * 20
+        implicitWidth: Kirigami.Units.gridUnit * 26
+        implicitHeight: contentLayout.implicitHeight
 
-            CalibrationItem {
-                Layout.fillWidth: true
-                backend: root.controller
-            }
+        PlasmaComponents.ScrollView {
+            id: scroller
 
-            Kirigami.InlineMessage {
-                Layout.fillWidth: true
-                Layout.margins: Kirigami.Units.smallSpacing
-                visible: backend.calibrationAvailable
-                type: backend.calibrationEnabled
-                    ? Kirigami.MessageType.Warning
-                    : Kirigami.MessageType.Information
-                text: backend.calibrationEnabled
-                    ? "Battery calibration is active. Keep AC power connected and leave the laptop unused. After the discharge and recharge cycle finishes, disable calibration manually with:\n\necho 0 | sudo tee /sys/bus/wmi/drivers/acer-wmi-battery/calibration_mode"
-                    : "Battery calibration uses an experimental driver feature and is managed from a terminal. Before starting, connect AC power. Calibration disables the 80% charge limit, charges the battery to 100%, discharges it, and recharges it once. The process can take a long time. Leave the laptop unused for accurate capacity estimates. Start calibration with:\n\necho 1 | sudo tee /sys/bus/wmi/drivers/acer-wmi-battery/calibration_mode"
-            }
+            anchors.fill: parent
+            contentWidth: availableWidth
+            contentHeight: contentLayout.implicitHeight
 
-            PlasmaComponents.BusyIndicator {
-                Layout.alignment: Qt.AlignHCenter
-                Layout.topMargin: Kirigami.Units.smallSpacing
-                Layout.bottomMargin: Kirigami.Units.smallSpacing
-                visible: backend.busy
-                running: visible
+            PlasmaComponents.ScrollBar.horizontal.policy: Qt.ScrollBarAlwaysOff
+
+            ColumnLayout {
+                id: contentLayout
+
+                width: scroller.availableWidth
+                spacing: 0
+
+                Kirigami.InlineMessage {
+                    Layout.fillWidth: true
+                    Layout.margins: Kirigami.Units.largeSpacing
+                    visible: backend.errorMessage.length > 0
+                    type: Kirigami.MessageType.Error
+                    text: backend.errorMessage
+                }
+
+                ChargeOnceItem {
+                    Layout.fillWidth: true
+                    backend: root.controller
+                }
+
+                TemperatureItem {
+                    Layout.fillWidth: true
+                    backend: root.controller
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.leftMargin: Kirigami.Units.largeSpacing
+                    Layout.rightMargin: Kirigami.Units.largeSpacing
+                    Layout.topMargin: Kirigami.Units.largeSpacing + Kirigami.Units.smallSpacing
+                    Layout.bottomMargin: Kirigami.Units.smallSpacing
+                    spacing: Kirigami.Units.largeSpacing
+
+                    Kirigami.Heading {
+                        text: "Advanced"
+                        level: 5
+                        type: Kirigami.Heading.Type.Primary
+                        font.weight: Font.Bold
+                        opacity: 0.7
+                        textFormat: Text.PlainText
+                    }
+
+                    Kirigami.Separator {
+                        Layout.fillWidth: true
+                    }
+                }
+
+                CalibrationItem {
+                    Layout.fillWidth: true
+                    backend: root.controller
+                }
             }
         }
     }

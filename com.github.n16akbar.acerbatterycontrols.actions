@@ -1,0 +1,8 @@
+[com.github.n16akbar.acerbatterycontrols.sethealth]
+Policy=yes
+
+[com.github.n16akbar.acerbatterycontrols.setcalibration]
+Policy=yes
+
+[com.github.n16akbar.acerbatterycontrols.restorehealth]
+Policy=yes
