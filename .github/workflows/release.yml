@@ -1,0 +1,42 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - v*
+
+permissions:
+  contents: write
+
+jobs:
+  rpm:
+    runs-on: ubuntu-latest
+    container: fedora:45
+    steps:
+      - uses: actions/checkout
+        with:
+          fetch-depth: 0
+
+      - name: Install build dependencies
+        run: dnf install -y git gh rpm-build rpmdevtools cmake gcc-c++ extra-cmake-modules qt6-qtbase-devel qt6-qtdeclarative-devel kf6-kauth-devel kf6-kcoreaddons-devel libplasma-devel
+
+      - name: Build RPM
+        run: |
+          rpmdev-setuptree
+          version="${GITHUB_REF_NAME#v}"
+          git archive --prefix="acer-battery-controls-${version}/" --output="$HOME/rpmbuild/SOURCES/v${version}.tar.gz"
+          sed -i "s/^Version:        .*/Version:        ${version}/" packaging/rpm/acer-battery-controls.spec
+          rpmbuild -ba packaging/rpm/acer-battery-controls.spec
+          mkdir dist
+          cp "$HOME"/rpmbuild/RPMS/*/*.rpm dist/
+
+      - name: Attach RPM to release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if previous=$(git describe --tags --abbrev=0 "${GITHUB_REF_NAME}^"); then
+            notes=$(git log --oneline "${previous}..${GITHUB_REF_NAME}")
+          else
+            notes=$(git log --oneline)
+          fi
+          gh release create "$GITHUB_REF_NAME" dist/*.rpm --title "$GITHUB_REF_NAME" --notes "$notes"
