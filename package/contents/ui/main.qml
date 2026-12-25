@@ -55,9 +55,6 @@ PlasmoidItem {
         return "Charging allowed to 100%";
     }
 
-    switchWidth: Kirigami.Units.gridUnit
-    switchHeight: Kirigami.Units.gridUnit
-
     onExpandedChanged: {
         if (root.expanded) {
             backend.refresh();
