@@ -1,0 +1,21 @@
+{
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "N16Akbar"
+      }
+    ],
+    "Category": "System Information",
+    "Description": "Controls battery charging, runs calibration, and shows temperature on supported Acer laptops.",
+    "Icon": "battery-full-symbolic",
+    "Id": "com.github.n16akbar.acerbatterycontrols",
+    "Name": "Acer Battery Controls",
+    "Version": "@PROJECT_VERSION@",
+    "License": "MIT",
+    "Website": "https://github.com/N16Akbar/plasma-acer-battery-charge-limit",
+    "BugReportUrl": "https://github.com/N16Akbar/plasma-acer-battery-charge-limit/issues"
+  },
+  "X-Plasma-API-Minimum-Version": "6.0",
+  "X-Plasma-NotificationAreaCategory": "Hardware",
+  "KPackageStructure": "Plasma/Applet"
+}
