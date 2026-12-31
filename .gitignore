@@ -1,6 +1,7 @@
 /build/
-/staging/
+/build-spec/
 /.vscode/
 *.log
 
 **/.qmlls.ini
+/compile_commands.json
