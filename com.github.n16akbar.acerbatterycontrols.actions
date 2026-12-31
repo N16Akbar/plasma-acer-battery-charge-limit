@@ -1,14 +1,11 @@
 [com.github.n16akbar.acerbatterycontrols.sethealth]
 Name=Toggle Battery Charge Limit
-Description=Authentication is required to limit battery charging to 80% or allow charging to continue to 100%
+Description=Limit battery charging to 80% or allow charging to 100%
 Policy=yes
+PolicyInactive=no
 
 [com.github.n16akbar.acerbatterycontrols.setcalibration]
 Name=Toggle Battery Calibration
-Description=Authentication is required to toggle battery calibration
+Description=Start or stop a full battery calibration cycle
 Policy=yes
-
-[com.github.n16akbar.acerbatterycontrols.restorehealth]
-Name=Restore Battery Charge Limit
-Description=Restore the 80% battery charge limit
-Policy=yes
+PolicyInactive=no

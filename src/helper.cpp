@@ -1,122 +1,198 @@
-#include "helper.h"
-
+#include <KAuth/ActionReply>
 #include <KAuth/HelperSupport>
-#include <QFile>
+#include <QDBusConnection>
+#include <QDBusMessage>
+#include <QDBusVariant>
+#include <QObject>
+#include <QVariant>
+#include <QVariantMap>
 
-#include "batteryconfig.h"
+#include "wmisysfs.h"
 
-static bool modeEnabled(const char *path)
+class BatteryControlsHelper : public QObject
 {
-    QFile file(path);
-    return file.open(QIODevice::ReadOnly) && file.readAll().trimmed() == "1";
-}
+    Q_OBJECT
 
-static KAuth::ActionReply writeValue(const char *path, int value,
-                                     const QString &description)
+public Q_SLOTS:
+    KAuth::ActionReply sethealth(const QVariantMap &arguments);
+    KAuth::ActionReply setcalibration(const QVariantMap &arguments);
+};
+
+namespace
 {
-    QFile file(path);
-    if (!file.open(QIODevice::WriteOnly))
+    KAuth::ActionReply failure(const QString &description)
     {
         auto reply = KAuth::ActionReply::HelperErrorReply();
         reply.setErrorDescription(description);
         return reply;
     }
-    const QByteArray data = QByteArray::number(value);
-    if (file.write(data) != data.size() || !file.flush())
+
+    bool parseBinaryArg(const QVariantMap &arguments, const QString &key,
+                        const QString &label, int *value, QString *error)
     {
-        auto reply = KAuth::ActionReply::HelperErrorReply();
-        reply.setErrorDescription(description);
-        return reply;
+        const QVariant raw = arguments.value(key);
+
+        if (raw.typeId() != QMetaType::Int || (raw.toInt() != 0 && raw.toInt() != 1))
+        {
+            *error = QStringLiteral("The %1 must be 0 or 1.").arg(label);
+            return false;
+        }
+
+        *value = raw.toInt();
+        return true;
     }
-    file.close();
-    return KAuth::ActionReply::SuccessReply();
+
+    bool readLinePowerOnline(bool *online, QString *error)
+    {
+        QDBusMessage call = QDBusMessage::createMethodCall(
+            QStringLiteral("org.freedesktop.UPower"),
+            QStringLiteral("/org/freedesktop/UPower"),
+            QStringLiteral("org.freedesktop.DBus.Properties"),
+            QStringLiteral("Get"));
+        call << QStringLiteral("org.freedesktop.UPower")
+             << QStringLiteral("OnBattery");
+
+        const QDBusMessage reply =
+            QDBusConnection::systemBus().call(call, QDBus::Block, 2000);
+        if (reply.type() != QDBusMessage::ReplyMessage || reply.arguments().isEmpty())
+        {
+            *error = QStringLiteral("The power source could not be determined.");
+            return false;
+        }
+
+        const QVariant onBattery =
+            reply.arguments().constFirst().value<QDBusVariant>().variant();
+        *online = !onBattery.toBool();
+        return true;
+    }
 }
 
 KAuth::ActionReply BatteryControlsHelper::sethealth(const QVariantMap &arguments)
 {
-    bool valid = false;
-    const int value = arguments.value("value").toInt(&valid);
-    if (!valid || (value != 0 && value != 1))
+    int value = 0;
+    QString error;
+    if (!parseBinaryArg(arguments, QStringLiteral("value"),
+                        QStringLiteral("requested battery value"), &value, &error))
     {
-        auto reply = KAuth::ActionReply::HelperErrorReply();
-        reply.setErrorDescription("The requested battery charge limit value is invalid.");
-        return reply;
+        return failure(error);
     }
-    if (modeEnabled(calibrationModePath))
+
+    if (readWmiMode(calibrationModePath).enabled)
     {
-        auto reply = KAuth::ActionReply::HelperErrorReply();
-        reply.setErrorDescription("The battery charge limit cannot be changed during calibration.");
-        return reply;
+        return failure(QStringLiteral(
+            "The battery charge limit cannot be changed during calibration."));
     }
-    return writeValue(healthModePath, value,
-                      QStringLiteral("The battery charge limit could not be changed."));
+
+    QString writeError;
+    if (!writeWmiMode(healthModePath, value == 1, &writeError))
+    {
+        return failure(
+            QStringLiteral("The battery charge limit could not be changed: %1")
+                .arg(writeError));
+    }
+
+    auto reply = KAuth::ActionReply::SuccessReply();
+    reply.addData(QStringLiteral("healthMode"), value == 1);
+    return reply;
 }
 
-KAuth::ActionReply BatteryControlsHelper::setcalibration(const QVariantMap &arguments)
+KAuth::ActionReply
+BatteryControlsHelper::setcalibration(const QVariantMap &arguments)
 {
-    bool valid = false;
-    const int value = arguments.value("value").toInt(&valid);
-    if (!valid || (value != 0 && value != 1))
+    int value = 0;
+    QString error;
+    if (!parseBinaryArg(arguments, QStringLiteral("value"),
+                        QStringLiteral("requested battery value"), &value, &error))
     {
-        auto reply = KAuth::ActionReply::HelperErrorReply();
-        reply.setErrorDescription("The requested battery calibration value is invalid.");
-        return reply;
-    }
-    if (value == 1 && !readPowerState().linePowerOnline)
-    {
-        auto error = KAuth::ActionReply::HelperErrorReply();
-        error.setErrorDescription(
-            "Connect the power adapter before starting battery calibration.");
-        return error;
+        return failure(error);
     }
 
-    auto reply = writeValue(
-        calibrationModePath, value,
-        QStringLiteral("Battery calibration could not be changed."));
-    if (reply.failed())
+    QString writeError;
+
+    if (value == 1)
     {
+        bool online = false;
+        QString powerError;
+        if (!readLinePowerOnline(&online, &powerError))
+        {
+            return failure(powerError);
+        }
+
+        if (!online)
+        {
+            return failure(QStringLiteral(
+                "Connect the power adapter before starting battery "
+                "calibration."));
+        }
+
+        const WmiMode healthMode = readWmiMode(healthModePath);
+
+        if (healthMode.enabled && !writeWmiMode(healthModePath, false, &writeError))
+        {
+            return failure(
+                QStringLiteral("The battery charge limit could not be "
+                               "disabled: %1")
+                    .arg(writeError));
+        }
+
+        if (!writeWmiMode(calibrationModePath, true, &writeError))
+        {
+            if (healthMode.enabled)
+            {
+                QString ignored;
+                writeWmiMode(healthModePath, true, &ignored);
+            }
+            return failure(
+                QStringLiteral("Battery calibration could not be started: %1")
+                    .arg(writeError));
+        }
+
+        auto reply = KAuth::ActionReply::SuccessReply();
+        if (healthMode.available)
+        {
+            reply.addData(QStringLiteral("healthMode"), false);
+        }
+        reply.addData(QStringLiteral("calibrationMode"), true);
         return reply;
     }
-    if (value == 1 &&
-        (!modeEnabled(calibrationModePath) || modeEnabled(healthModePath)))
+
+    int restore = 1;
+    if (!parseBinaryArg(arguments, QStringLiteral("restoreHealth"),
+                        QStringLiteral("restored battery value"), &restore,
+                        &error))
     {
-        const auto rollback = writeValue(
-            calibrationModePath, 0,
-            QStringLiteral("Battery calibration could not be rolled back."));
-        auto error = KAuth::ActionReply::HelperErrorReply();
-        if (rollback.failed())
-        {
-            error.setErrorDescription(QStringLiteral(
-                "Calibration started inconsistently and rollback failed."));
-        }
-        else
-        {
-            error.setErrorDescription(QStringLiteral(
-                "Calibration did not start with the 80% charge limit disabled and was stopped."));
-        }
-        return error;
+        return failure(error);
+    }
+
+    const bool restoreEnabled = restore == 1;
+
+    const WmiMode healthMode = readWmiMode(healthModePath);
+
+    if (!writeWmiMode(calibrationModePath, false, &writeError))
+    {
+        return failure(
+            QStringLiteral("Battery calibration could not be stopped: %1")
+                .arg(writeError));
+    }
+
+    if (healthMode.available && healthMode.enabled != restoreEnabled
+        && !writeWmiMode(healthModePath, restoreEnabled, &writeError))
+    {
+        return failure(
+            QStringLiteral("The battery charge limit could not be restored: %1")
+                .arg(writeError));
+    }
+
+    auto reply = KAuth::ActionReply::SuccessReply();
+    reply.addData(QStringLiteral("calibrationMode"), false);
+    if (healthMode.available)
+    {
+        reply.addData(QStringLiteral("healthMode"), restoreEnabled);
     }
     return reply;
 }
 
-KAuth::ActionReply BatteryControlsHelper::restorehealth(const QVariantMap &arguments)
-{
-    if (!arguments.isEmpty())
-    {
-        auto reply = KAuth::ActionReply::HelperErrorReply();
-        reply.setErrorDescription("The restore-only action does not accept arguments.");
-        return reply;
-    }
-    if (modeEnabled(calibrationModePath))
-    {
-        auto reply = KAuth::ActionReply::HelperErrorReply();
-        reply.setErrorDescription(
-            "The 80% charge limit cannot be restored during calibration.");
-        return reply;
-    }
-    return writeValue(
-        healthModePath, 1,
-        QStringLiteral("The battery charge limit could not be restored."));
-}
+KAUTH_HELPER_MAIN("com.github.n16akbar.acerbatterycontrols",
+                  BatteryControlsHelper)
 
-KAUTH_HELPER_MAIN("com.github.n16akbar.acerbatterycontrols", BatteryControlsHelper)
+#include "helper.moc"
