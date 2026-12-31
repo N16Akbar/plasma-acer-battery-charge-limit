@@ -13,30 +13,34 @@ jobs:
     runs-on: ubuntu-latest
     container: fedora:45
     steps:
-      - uses: actions/checkout@main
-        with:
-          fetch-depth: 0
+      - uses: actions/checkout@v7
 
       - name: Install build dependencies
-        run: dnf install -y git gh rpm-build rpmdevtools cmake gcc-c++ extra-cmake-modules qt6-qtbase-devel qt6-qtdeclarative-devel kf6-kauth-devel kf6-kcoreaddons-devel libplasma-devel
+        run: |
+          dnf install -y git gh rpm-build rpmdevtools dnf5-plugins
+          dnf builddep -y packaging/rpm/acer-battery-controls.spec
 
       - name: Build RPM
         run: |
           rpmdev-setuptree
           version="${GITHUB_REF_NAME#v}"
-          git archive --prefix="acer-battery-controls-${version}/" --output="$HOME/rpmbuild/SOURCES/v${version}.tar.gz"
-          sed -i "s/^Version:        .*/Version:        ${version}/" packaging/rpm/acer-battery-controls.spec
-          rpmbuild -ba packaging/rpm/acer-battery-controls.spec
+          cmake_version="$(sed -n 's/^project(acer-battery-controls VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)"
+          if [ "$version" != "$cmake_version" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match the CMake project version $cmake_version"
+            exit 1
+          fi
+          spec_version="$(sed -n 's/^Version:[[:space:]]*//p' packaging/rpm/acer-battery-controls.spec)"
+          if [ "$version" != "$spec_version" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match the spec version $spec_version"
+            exit 1
+          fi
+          git archive --prefix="plasma-acer-battery-charge-limit-${version}/" --output="$HOME/rpmbuild/SOURCES/v${version}.tar.gz" "$GITHUB_REF_NAME"
+          rpmbuild -bb packaging/rpm/acer-battery-controls.spec
           mkdir dist
-          cp "$HOME"/rpmbuild/RPMS/*/*.rpm dist/
+          cp "$HOME"/rpmbuild/RPMS/*/acer-battery-controls-[0-9]*.rpm dist/
 
       - name: Attach RPM to release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if previous=$(git describe --tags --abbrev=0 "${GITHUB_REF_NAME}^"); then
-            notes=$(git log --oneline "${previous}..${GITHUB_REF_NAME}")
-          else
-            notes=$(git log --oneline)
-          fi
-          gh release create "$GITHUB_REF_NAME" dist/*.rpm --title "$GITHUB_REF_NAME" --notes "$notes"
+          gh release create "$GITHUB_REF_NAME" dist/*.rpm --title "$GITHUB_REF_NAME" --generate-notes
