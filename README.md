@@ -1,62 +1,87 @@
 <div align="center">
 
-[![Acer Battery Controls icon](docs/images/acer-battery-controls-256.png)](https://github.com/N16Akbar/acer-battery-controls)
+<a href="https://github.com/N16Akbar/plasma-acer-battery-charge-limit">
+  <img src="docs/images/acer-battery-controls-256.png" alt="Acer Battery Controls icon" width="112" />
+</a>
 
 # Acer Battery Controls
 
-**A KDE Plasma 6 system tray widget for managing battery charging on Acer laptops.**
+**A system tray widget for KDE Plasma 6 to manage battery charging on supported Acer laptops.**
 
-Requires the experimental [`acer-wmi-battery`](https://github.com/frederik-h/acer-wmi-battery) kernel driver. Designed for the Acer Aspire A514-54 (see [`MODELS.md`](https://github.com/frederik-h/acer-wmi-battery/blob/main/MODELS.md) for compatibility with other models).
+<p>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-6e7681?style=for-the-badge" alt="License: MIT" /></a>
+  <a href="https://kde.org/plasma-desktop/"><img src="https://img.shields.io/badge/KDE%20Plasma%206-1d99f3?style=for-the-badge&logo=kdeplasma&logoColor=white" alt="KDE Plasma 6" /></a>
+  <a href="https://www.qt.io/"><img src="https://img.shields.io/badge/Qt%206-41cd52?style=for-the-badge&logo=qt&logoColor=white" alt="Qt 6" /></a>
+</p>
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-6e7681?style=flat-square)](LICENSE)
-[![KDE Plasma 6](https://img.shields.io/badge/KDE%20Plasma%206-1d99f3?style=flat-square&logo=kdeplasma&logoColor=white)](https://kde.org/plasma-desktop/)
-[![Qt 6](https://img.shields.io/badge/Qt%206-41cd52?style=flat-square&logo=qt&logoColor=white)](https://www.qt.io/)
+<sub>
+  <a href="#usage">Usage</a> &nbsp;·&nbsp;
+  <a href="#building-from-source">Building from Source</a> &nbsp;·&nbsp;
+  <a href="#acknowledgements">Acknowledgements</a> &nbsp;·&nbsp;
+  <a href="#license">License</a>
+</sub>
 
-[Usage](#usage) • [Requirements](#requirements) • [Installation](#build-from-source) • [License](#license)
+<br />
+<br />
 
-![Acer Battery Controls widget preview](docs/images/widget-preview.png)
+<table>
+  <tr>
+    <td align="center">
+      <img src="docs/images/widget-preview.png" alt="Acer Battery Controls widget preview" />
+    </td>
+  </tr>
+</table>
 
 </div>
 
+> [!NOTE]
+> Designed for the Acer Aspire A514-54, this widget requires the [`acer-wmi-battery`](https://github.com/frederik-h/acer-wmi-battery) kernel driver and works on any laptop supported in [`MODELS.md`](https://github.com/frederik-h/acer-wmi-battery/blob/main/MODELS.md).
+
 ---
-
-<!-- ## Features
-
-| **Charge limit switch** | Toggle Acer Battery Health Mode to limit charging to about 80%. Threshold is fixed by the firmware. |
-| **Charge to 100% once** | Temporarily lift the 80% limit for a single full charge. The limit restores automatically at 100%. |
-| **Battery temperature** | Show temperature of the battery. |
-| **Calibration** | Run a full calibration cycle to improve capacity estimates. Experimental, like the upstream driver. | -->
 
 ## Usage
 
-Add the widget from Plasma's widget picker. It appears in the system tray.
+1. Add the widget from **Add or Manage Widgets**, or open **Configure System Tray** to enable it. Go to **General**, search for **Acer Battery Controls**, and choose how you want it shown.
+2. Open the widget from the system tray. Here, you can toggle the battery charge limit, see the battery temperature, and run battery calibration.
 
-## Requirements
+> [!NOTE]
+> The calibration feature has not been tested by me yet.
+
+## Building from Source
+
+### Prerequisites
+
+Make sure the following are installed.
 
 - [`acer-wmi-battery`](https://github.com/frederik-h/acer-wmi-battery)
-- KDE Plasma 6
+- KDE Plasma 6 (who would've guessed)
 - Qt 6
 - KDE Frameworks 6
 - CMake
 - Ninja
 
-## Build From Source
+> [!IMPORTANT]
+> This widget needs to be installed system-wide, otherwise this will not work.
 
 ```bash
-# Build the project and prepare installation to /usr
+# Clone this repository
+git clone https://github.com/N16Akbar/plasma-acer-battery-charge-limit
+cd plasma-acer-battery-charge-limit
+
+# Build and install the project to /usr
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build
-
-# Install system-wide, or the widget will not work
 sudo cmake --install build
 
 # Restart plasmashell to reload the widget
 systemctl --user restart plasma-plasmashell.service
 ```
 
+---
+
 ## Acknowledgements
 
-Battery control comes from the [`acer-wmi-battery`](https://github.com/frederik-h/acer-wmi-battery) kernel driver.
+**[acer-wmi-battery](https://github.com/frederik-h/acer-wmi-battery)** by **[frederik-h](https://github.com/frederik-h)** for the battery kernel driver.
 
 ## License
 
