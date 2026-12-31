@@ -14,6 +14,7 @@ BuildRequires:  qt6-qtbase-devel
 BuildRequires:  qt6-qtdeclarative-devel
 BuildRequires:  kf6-kauth-devel
 BuildRequires:  kf6-kcoreaddons-devel
+BuildRequires:  kf6-kconfig-devel
 BuildRequires:  libplasma-devel
 
 Requires:       plasma-workspace >= 6.0
